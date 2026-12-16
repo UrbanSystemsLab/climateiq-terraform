@@ -122,7 +122,7 @@ resource "google_cloudfunctions2_function" "h3_pipeline_tiff_trigger" {
   service_config {
     available_memory      = "32Gi"
     available_cpu         = "8"
-    timeout_seconds       = 3600
+    timeout_seconds       = 540
     service_account_email = google_service_account.h3_pipeline.email
     ingress_settings      = "ALLOW_INTERNAL_ONLY"
     environment_variables = local.h3_pipeline_env

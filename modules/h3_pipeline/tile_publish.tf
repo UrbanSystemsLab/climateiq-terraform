@@ -54,6 +54,7 @@ resource "google_cloudfunctions2_function" "h3_tile_publish" {
     available_cpu         = "2"
     timeout_seconds       = 3600
     service_account_email = google_service_account.h3_pipeline.email
+    ingress_settings      = "ALLOW_INTERNAL_ONLY"
     environment_variables = {
       BUCKET_PREFIX   = var.bucket_prefix
       GCS_BUCKET      = data.google_storage_bucket.h3_tiles[0].name

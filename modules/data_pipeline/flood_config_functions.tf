@@ -84,6 +84,7 @@ resource "google_cloudfunctions2_function" "write_citycat_config" {
     available_memory      = "512Mi"
     timeout_seconds       = 60
     service_account_email = google_service_account.city_cat_config.email
+    ingress_settings      = "ALLOW_INTERNAL_ONLY"
     environment_variables = {
       BUCKET_PREFIX = var.bucket_prefix
     }
@@ -132,6 +133,7 @@ resource "google_cloudfunctions2_function" "delete_citycat_config" {
     available_memory      = "512Mi"
     timeout_seconds       = 60
     service_account_email = google_service_account.city_cat_config.email
+    ingress_settings      = "ALLOW_INTERNAL_ONLY"
     environment_variables = {
       BUCKET_PREFIX = var.bucket_prefix
     }

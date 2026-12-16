@@ -91,6 +91,7 @@ resource "google_cloudfunctions2_function" "labels_processor" {
     available_memory      = "4Gi"
     timeout_seconds       = 540
     service_account_email = google_service_account.labels.email
+    ingress_settings      = "ALLOW_INTERNAL_ONLY"
     environment_variables = {
       BUCKET_PREFIX = var.bucket_prefix
     }

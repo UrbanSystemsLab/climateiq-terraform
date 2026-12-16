@@ -49,6 +49,13 @@ resource "google_project_iam_member" "h3_pipeline_error_writer" {
   member  = "serviceAccount:${google_service_account.h3_pipeline.email}"
 }
 
+# Starts h3-pipeline-job with a city's environment variables.
+resource "google_project_iam_member" "h3_pipeline_job_running" {
+  project = data.google_project.project.project_id
+  role    = "roles/run.jobsExecutorWithOverrides"
+  member  = "serviceAccount:${google_service_account.h3_pipeline.email}"
+}
+
 resource "google_storage_bucket_iam_member" "h3_pipeline_bucket_user" {
   bucket = data.google_storage_bucket.h3_pipeline.name
   role   = "roles/storage.objectUser"
@@ -82,6 +89,7 @@ resource "google_cloudfunctions2_function" "h3_pipeline" {
     available_cpu         = "8"
     timeout_seconds       = 3600
     service_account_email = google_service_account.h3_pipeline.email
+    ingress_settings      = "ALLOW_INTERNAL_ONLY"
     environment_variables = local.h3_pipeline_env
   }
 
@@ -116,6 +124,7 @@ resource "google_cloudfunctions2_function" "h3_pipeline_tiff_trigger" {
     available_cpu         = "8"
     timeout_seconds       = 3600
     service_account_email = google_service_account.h3_pipeline.email
+    ingress_settings      = "ALLOW_INTERNAL_ONLY"
     environment_variables = local.h3_pipeline_env
   }
 

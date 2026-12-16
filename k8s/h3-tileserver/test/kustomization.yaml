@@ -1,0 +1,37 @@
+# climateiq-dev-cluster (project climateiq).
+resources:
+  - ../base
+  - managed-certificate.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: h3-tileserver
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: h3-tileserver
+      spec:
+        template:
+          spec:
+            containers:
+              - name: tileserver
+                env:
+                  - name: TILESERVER_GL_ALLOWED_HOSTS
+                    value: tilesdev.climateiq.org
+            volumes:
+              - name: tiles
+                csi:
+                  driver: gcsfuse.csi.storage.gke.io
+                  volumeAttributes:
+                    bucketName: climateiq-h3-tiles
+  - target:
+      kind: Ingress
+      name: h3-tileserver-ingress
+    patch: |-
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: h3-tileserver-ingress
+        annotations:
+          kubernetes.io/ingress.global-static-ip-name: h3-tileserver-dev-static-ip

@@ -46,7 +46,7 @@ variable "mapbox_token_secret" {
 }
 
 variable "tileserver_readers" {
-  description = "IAM members that read the tiles bucket for tileserver-gl, such as its GKE Workload Identity principal."
+  description = "IAM members that read the tiles bucket: the GKE Workload Identity principals of tileserver-gl and the dashboard."
   type        = list(string)
   default     = []
 }

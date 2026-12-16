@@ -1,0 +1,9 @@
+resources:
+  - h3-tileserver.yaml
+configMapGenerator:
+  - name: h3-tileserver-start
+    namespace: tiles
+    files:
+      - start.sh
+generatorOptions:
+  disableNameSuffixHash: true

@@ -78,6 +78,7 @@ resource "google_cloudfunctions2_function" "write_wrf_heat_config" {
     available_memory      = "512Mi"
     timeout_seconds       = 60
     service_account_email = google_service_account.wrf_heat_config.email
+    ingress_settings      = "ALLOW_INTERNAL_ONLY"
     environment_variables = {
       BUCKET_PREFIX = var.bucket_prefix
     }

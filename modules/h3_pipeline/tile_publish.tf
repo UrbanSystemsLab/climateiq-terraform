@@ -7,7 +7,7 @@ data "google_storage_bucket" "h3_tiles" {
   name  = var.h3_tiles_bucket
 }
 
-# Runs the trigger and the workflow.
+# Runs the workflow.
 data "google_compute_default_service_account" "default" {
   count = local.tile_publish_count
 }
@@ -54,6 +54,7 @@ resource "google_cloudfunctions2_function" "h3_tile_publish" {
     available_cpu         = "2"
     timeout_seconds       = 3600
     service_account_email = google_service_account.h3_pipeline.email
+    ingress_settings      = "ALLOW_INTERNAL_ONLY"
     environment_variables = {
       BUCKET_PREFIX   = var.bucket_prefix
       GCS_BUCKET      = data.google_storage_bucket.h3_tiles[0].name
@@ -79,13 +80,15 @@ resource "google_cloudfunctions2_function" "h3_tile_publish" {
   }
 }
 
-# Runs on each tiles bucket upload. A top-level "force": true in the execution
-# argument republishes an unchanged object.
+# Run by climateiq-cnn's Mapbox release GitHub workflow, and never by uploads, since
+# Mapbox charges for each publish. The execution argument is {"data": {"bucket", "name"}}
+# to publish an object, or {"plan": {"bucket", "name"}} to only return what publishing
+# it would do. A top-level "force": true republishes an unchanged object.
 resource "google_workflows_workflow" "h3_tile_publish" {
   count           = local.tile_publish_count
   name            = "h3-tile-publish"
   region          = var.bucket_region
-  description     = "Publishes a tileset when an H3 tiles bucket source is uploaded."
+  description     = "Publishes an H3 tiles bucket source as a Mapbox tileset."
   service_account = data.google_compute_default_service_account.default[0].email
   source_contents = <<-EOF
   main:
@@ -93,8 +96,10 @@ resource "google_workflows_workflow" "h3_tile_publish" {
     steps:
       - init:
           assign:
-            - bucket: $${event.data.bucket}
-            - name: $${event.data.name}
+            - plan_only: $${"plan" in event}
+            - source: $${if(plan_only, map.get(event, "plan"), map.get(event, "data"))}
+            - bucket: $${source.bucket}
+            - name: $${source.name}
             - force: $${default(map.get(event, "force"), false)}
             - url: ${google_cloudfunctions2_function.h3_tile_publish[0].service_config[0].uri}
       - filter:
@@ -114,7 +119,7 @@ resource "google_workflows_workflow" "h3_tile_publish" {
           result: plan
       - check_plan:
           switch:
-            - condition: $${plan.status != "ready"}
+            - condition: $${plan_only or plan.status != "ready"}
               return: $${plan}
       - convert:
           call: call_publisher
@@ -170,27 +175,4 @@ resource "google_workflows_workflow" "h3_tile_publish" {
       - done:
           return: $${response.body}
 EOF
-}
-
-resource "google_eventarc_trigger" "h3_tiles_finalized" {
-  count      = local.tile_publish_count
-  depends_on = [google_project_iam_member.gcs_pubsub_publishing]
-
-  name     = "h3-tiles-finalized"
-  location = lower(data.google_storage_bucket.h3_tiles[0].location)
-
-  matching_criteria {
-    attribute = "type"
-    value     = "google.cloud.storage.object.v1.finalized"
-  }
-  matching_criteria {
-    attribute = "bucket"
-    value     = data.google_storage_bucket.h3_tiles[0].name
-  }
-
-  destination {
-    workflow = google_workflows_workflow.h3_tile_publish[0].id
-  }
-
-  service_account = data.google_compute_default_service_account.default[0].email
 }

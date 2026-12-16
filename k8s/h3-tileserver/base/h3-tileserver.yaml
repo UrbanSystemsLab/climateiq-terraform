@@ -1,6 +1,6 @@
-# tileserver-gl on climateiq-dev-cluster (project climateiq), serving the
-# PMTiles under gs://climateiq-h3-tiles/tileserver/ behind its own Ingress and
-# global static IP h3-tileserver-dev-static-ip. See README.md.
+# tileserver-gl, serving the PMTiles under tileserver/ in a tiles bucket behind its
+# own Ingress. Each environment's overlay sets <bucket>, <host> and <static-ip>.
+# See ../README.md.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -19,6 +19,7 @@ metadata:
   namespace: tiles
 spec:
   replicas: 1
+  minReadySeconds: 60
   selector:
     matchLabels:
       app: h3-tileserver
@@ -33,6 +34,7 @@ spec:
         gke-gcsfuse/ephemeral-storage-request: 5Gi
     spec:
       serviceAccountName: h3-tileserver
+      terminationGracePeriodSeconds: 90
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
@@ -40,18 +42,12 @@ spec:
         - name: tileserver
           # Built by image/build.sh.
           image: us-central1-docker.pkg.dev/climateiq/frontend-artifacts/h3-tileserver:2264416-passthrough
-          args:
-            - -c
-            - /tiles/releases/$(TILESERVER_RELEASE)-config.json
-            - -p
-            - "8080"
+          # Serves the release named in tileserver/releases/current, and follows it.
+          command: ["/bin/sh", "/scripts/start.sh"]
           env:
-            # tileserver/releases/<release>-config.json in the bucket.
-            - name: TILESERVER_RELEASE
-              value: bootstrap
             # Hosts that get absolute URLs in TileJSON; others get path-only URLs.
             - name: TILESERVER_GL_ALLOWED_HOSTS
-              value: tilesdev.climateiq.org
+              value: <host>
           ports:
             - containerPort: 8080
           readinessProbe:
@@ -65,6 +61,11 @@ spec:
               port: 8080
             initialDelaySeconds: 30
             periodSeconds: 30
+          lifecycle:
+            # Lets the load balancer stop sending requests first.
+            preStop:
+              sleep:
+                seconds: 60
           resources:
             requests:
               cpu: 512m
@@ -78,13 +79,19 @@ spec:
             - name: tiles
               mountPath: /tiles
               readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
       volumes:
+        - name: scripts
+          configMap:
+            name: h3-tileserver-start
         - name: tiles
           csi:
             driver: gcsfuse.csi.storage.gke.io
             readOnly: true
             volumeAttributes:
-              bucketName: climateiq-h3-tiles
+              bucketName: <bucket>
               mountOptions: "only-dir=tileserver,implicit-dirs,uid=1000,gid=1000,file-cache:cache-file-for-range-read:true"
               fileCacheCapacity: 4Gi
 ---
@@ -111,9 +118,8 @@ metadata:
   namespace: tiles
   annotations:
     kubernetes.io/ingress.class: gce
-    kubernetes.io/ingress.global-static-ip-name: h3-tileserver-dev-static-ip
-    # Uncomment with managed-certificate.yaml once DNS points at the IP.
-    # networking.gke.io/managed-certificates: h3-tileserver-cert
+    kubernetes.io/ingress.global-static-ip-name: <static-ip>
+    networking.gke.io/managed-certificates: h3-tileserver-cert
 spec:
   defaultBackend:
     service:

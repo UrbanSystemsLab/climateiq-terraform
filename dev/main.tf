@@ -38,6 +38,8 @@ module "h3_pipeline" {
   mapbox_username    = "timonm"
   tileserver_readers = [
     "principal://iam.googleapis.com/projects/772606599070/locations/global/workloadIdentityPools/climateiq.svc.id.goog/subject/ns/tiles/sa/h3-tileserver",
+    # The dashboard's deployment uses its namespace's default service account.
+    "principal://iam.googleapis.com/projects/772606599070/locations/global/workloadIdentityPools/climateiq.svc.id.goog/subject/ns/app/sa/default",
   ]
   source_code_bucket = {
     name     = google_storage_bucket.source.name,

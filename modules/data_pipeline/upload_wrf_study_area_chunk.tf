@@ -86,6 +86,7 @@ resource "google_cloudfunctions2_function" "upload_wrf_study_area_chunk" {
     available_memory      = "512Mi"
     timeout_seconds       = 60
     service_account_email = google_service_account.wrf_study_area_chunk_uploader.email
+    ingress_settings      = "ALLOW_INTERNAL_ONLY"
     environment_variables = {
       BUCKET_PREFIX = var.bucket_prefix
     }

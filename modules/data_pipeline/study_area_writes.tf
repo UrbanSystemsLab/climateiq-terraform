@@ -79,6 +79,7 @@ resource "google_cloudfunctions2_function" "study_area_write" {
     available_memory      = "512Mi"
     timeout_seconds       = 60
     service_account_email = google_service_account.study_area_writer.email
+    ingress_settings      = "ALLOW_INTERNAL_ONLY"
     environment_variables = {
       BUCKET_PREFIX = var.bucket_prefix
     }
